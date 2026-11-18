@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CheckCheck,
   ChevronDown,
-  Headphones,
   LoaderCircle,
   LockKeyhole,
   MessageCircle,
@@ -12,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, errorText, post } from '../lib/api';
+import { CityWinMark } from './Brand';
 import { Composer, Messages } from './Messages';
 import { topicLabels, type ConversationDetail, type Message, type Topic } from '../../shared/types';
 
@@ -122,11 +122,24 @@ export function ChatWidget({
     setOpen(false);
     launcherRef.current?.focus();
   }
+  const status = !detail
+    ? online
+      ? 'en línea'
+      : 'fuera de línea'
+    : !connected
+      ? 'reconectando…'
+      : typing
+        ? 'escribiendo…'
+        : detail.conversation.status === 'closed'
+          ? 'consulta cerrada'
+          : online
+            ? 'en línea'
+            : 'fuera de línea';
   return (
     <>
       {open && (
         <aside
-          className="chat-widget"
+          className="chat-widget wa-chat"
           aria-label="Chat con soporte CityWin"
           ref={panelRef}
           tabIndex={-1}
@@ -134,37 +147,34 @@ export function ChatWidget({
             if (event.key === 'Escape') close();
           }}
         >
-          <header className="widget-header">
-            <div className="support-avatar">
-              <Headphones size={23} />
-              <i className={online ? 'is-online' : ''} />
+          <header className="wa-header">
+            <div className="wa-avatar">
+              <CityWinMark />
+              <i className={online ? 'is-online' : ''} aria-hidden="true" />
             </div>
-            <div>
+            <div className="wa-contact">
               <h2>Soporte CityWin</h2>
-              <p>
-                <span className={`status-dot ${online ? 'online' : ''}`} />
-                {online ? 'Equipo conectado' : 'Dejanos tu consulta'}
-              </p>
+              <p className={typing ? 'is-typing' : ''}>{status}</p>
             </div>
-            <button className="icon-button" aria-label="Minimizar chat" onClick={close}>
+            <button
+              type="button"
+              className="wa-icon-button"
+              aria-label="Minimizar chat"
+              onClick={close}
+            >
               <ChevronDown size={22} />
             </button>
           </header>
           {loading ? (
-            <div className="widget-loading">
+            <div className="widget-loading wa-loading">
               <LoaderCircle className="spin" />
-              <p>Preparando tu espacio…</p>
+              <p>Preparando tu chat…</p>
             </div>
           ) : detail ? (
             <>
-              <div className="chat-context">
-                <LockKeyhole size={12} />
-                <span>{topicLabels[detail.conversation.topic]}</span>
-                <span className="context-id">#{detail.conversation.id.slice(0, 6)}</span>
-              </div>
               {!connected && (
-                <p className="connection-note">
-                  Reconectando al chat… Los mensajes enviados quedan guardados.
+                <p className="wa-connection">
+                  Reconectando… Los mensajes enviados quedan guardados.
                 </p>
               )}
               <Messages
@@ -172,13 +182,17 @@ export function ChatWidget({
                 name={detail.conversation.name}
                 side="visitor"
                 typing={typing}
+                variant="whatsapp"
+                note={`Consulta privada · ${topicLabels[detail.conversation.topic]} · #${detail.conversation.id.slice(0, 6)}`}
               />
               {detail.conversation.status === 'closed' ? (
-                <div className="closed-chat">
-                  <CheckCheck size={20} />
-                  <p>Esta consulta se marcó como resuelta.</p>
+                <div className="wa-closed">
+                  <span className="wa-closed-icon">
+                    <CheckCheck size={19} />
+                  </span>
+                  <p>Este chat se marcó como resuelto.</p>
                   <button
-                    className="button button-outline"
+                    className="wa-closed-button"
                     disabled={busy}
                     onClick={async () => {
                       setBusy(true);
@@ -203,6 +217,7 @@ export function ChatWidget({
                 </div>
               ) : (
                 <Composer
+                  variant="whatsapp"
                   onTyping={() =>
                     socketRef.current?.emit('typing', { conversationId: detail.conversation.id })
                   }
@@ -223,14 +238,15 @@ export function ChatWidget({
               )}
             </>
           ) : (
-            <div className="chat-start">
-              <h3>
-                Hablemos.
-                <br />
-                <em>Estamos para vos.</em>
-              </h3>
-              <p>Contanos cómo te llamás y conectá directamente con nuestro equipo.</p>
-              <form onSubmit={start}>
+            <div className="wa-start">
+              <div className="wa-start-head">
+                <span className="wa-start-avatar">
+                  <CityWinMark />
+                </span>
+                <h3>Soporte CityWin</h3>
+                <p>Chat privado con nuestro equipo. Para empezar, contanos quién sos.</p>
+              </div>
+              <form className="wa-start-form" onSubmit={start}>
                 <label>
                   Tu nombre
                   <input
@@ -270,7 +286,7 @@ export function ChatWidget({
                   </p>
                 )}
                 <button
-                  className="button button-gold"
+                  className="wa-primary"
                   disabled={busy || (!!error && !name)}
                   type="submit"
                   aria-busy={busy}
@@ -288,15 +304,13 @@ export function ChatWidget({
                   )}
                 </button>
               </form>
-              <p className="chat-privacy">
-                <LockKeyhole size={12} />
-                Usamos estos datos para atender tu consulta.
-                <br />
-                No te vamos a pedir contraseñas.
+              <p className="wa-start-privacy">
+                <LockKeyhole size={12} aria-hidden="true" />
+                Usamos estos datos para atender tu consulta. No te vamos a pedir contraseñas.
               </p>
               {error && (
                 <button
-                  className="text-button"
+                  className="wa-retry"
                   onClick={() => {
                     setLoading(true);
                     void load();
@@ -307,13 +321,10 @@ export function ChatWidget({
               )}
             </div>
           )}
-          <div className="widget-footer">
-            Atención personal <span>por CITYWIN</span>
-          </div>
         </aside>
       )}
       <button
-        className={`chat-launcher ${open ? 'launcher-open' : ''}`}
+        className={`chat-launcher wa-launcher ${open ? 'launcher-open' : ''}`}
         ref={launcherRef}
         onClick={() => setOpen(!open)}
         aria-label={

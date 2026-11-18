@@ -1,11 +1,59 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, LoaderCircle, LockKeyhole } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { ArrowUp, Check, CheckCheck, LoaderCircle, LockKeyhole, Send } from 'lucide-react';
 import type { Message } from '../../shared/types';
 import { CityWinMark } from './Brand';
 
 export const time = (value: string) =>
-  new Date(value).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  new Date(value).toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+const dayKey = (value: string | Date) => {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+};
+
+const dayLabel = (value: string) => {
+  const date = new Date(value);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (dayKey(date) === dayKey(today)) return 'HOY';
+  if (dayKey(date) === dayKey(yesterday)) return 'AYER';
+  return date.toLocaleDateString('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+};
+
+const firstName = (name: string) => name.trim().split(' ')[0] || name;
+
 export function Messages({
+  messages,
+  side,
+  name,
+  typing,
+  variant = 'default',
+  note,
+}: {
+  messages: Message[];
+  side: 'visitor' | 'agent';
+  name: string;
+  typing: boolean;
+  variant?: 'default' | 'whatsapp';
+  note?: string;
+}) {
+  if (variant === 'whatsapp')
+    return (
+      <WhatsAppMessages messages={messages} side={side} name={name} typing={typing} note={note} />
+    );
+  return <DefaultMessages messages={messages} side={side} name={name} typing={typing} />;
+}
+
+function DefaultMessages({
   messages,
   side,
   name,
@@ -84,17 +132,111 @@ export function Messages({
   );
 }
 
+function WhatsAppMessages({
+  messages,
+  side,
+  name,
+  typing,
+  note,
+}: {
+  messages: Message[];
+  side: 'visitor' | 'agent';
+  name: string;
+  typing: boolean;
+  note?: string;
+}) {
+  const bottom = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages.length, typing]);
+  const contact = firstName(name);
+  return (
+    <div
+      className="messages wa-messages"
+      role="log"
+      aria-live="polite"
+      aria-label="Mensajes de la conversación"
+    >
+      <div className="wa-system">
+        <LockKeyhole size={13} aria-hidden="true" />
+        <span>{note ?? 'Chat privado con el equipo de CityWin'}</span>
+      </div>
+      {messages.length === 0 ? (
+        <div className="wa-empty">
+          <span className="wa-empty-avatar">
+            <CityWinMark />
+          </span>
+          <p>Hola, {contact}</p>
+          <span>
+            {side === 'visitor'
+              ? 'Escribinos y te respondemos por acá. Tu consulta queda guardada para el equipo.'
+              : 'Los mensajes de esta conversación aparecerán acá.'}
+          </span>
+        </div>
+      ) : (
+        messages.map((message, index) => {
+          const previous = messages[index - 1];
+          const next = messages[index + 1];
+          const own = message.sender === side;
+          const groupFirst = !previous || previous.sender !== message.sender;
+          const groupLast = !next || next.sender !== message.sender;
+          const showDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
+          return (
+            <Fragment key={message.id}>
+              {showDay && <div className="wa-day">{dayLabel(message.createdAt)}</div>}
+              <div
+                className={`wa-row ${own ? 'out' : 'in'} ${groupFirst ? 'wa-first' : ''} ${groupLast ? 'wa-last' : ''}`}
+              >
+                <div className="wa-bubble">
+                  {!own && groupFirst && (
+                    <span className="wa-author">
+                      {message.sender === 'agent' ? 'Equipo CityWin' : contact}
+                    </span>
+                  )}
+                  <p>{message.body}</p>
+                  <span className="wa-meta">
+                    <span>{time(message.createdAt)}</span>
+                    {own && <CheckCheck size={15} className="wa-ticks" aria-label="Enviado" />}
+                  </span>
+                </div>
+              </div>
+            </Fragment>
+          );
+        })
+      )}
+      {typing && (
+        <div className="wa-row in wa-last">
+          <div
+            className="wa-bubble wa-typing-bubble"
+            aria-label={
+              side === 'visitor' ? 'Soporte está escribiendo' : `${contact} está escribiendo`
+            }
+          >
+            <i />
+            <i />
+            <i />
+          </div>
+        </div>
+      )}
+      <div ref={bottom} />
+    </div>
+  );
+}
+
 export function Composer({
   onSend,
   onTyping,
   disabled,
-  placeholder = 'Escribí tu mensaje…',
+  placeholder,
+  variant = 'default',
 }: {
   onSend: (body: string, clientId: string) => Promise<void>;
   onTyping: () => void;
   disabled?: boolean;
   placeholder?: string;
+  variant?: 'default' | 'whatsapp';
 }) {
+  const whatsapp = variant === 'whatsapp';
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -116,14 +258,14 @@ export function Composer({
     }
   }
   return (
-    <div className="composer-wrap">
+    <div className={`composer-wrap ${whatsapp ? 'wa-composer-wrap' : ''}`}>
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
       <form
-        className="composer"
+        className={`composer ${whatsapp ? 'wa-composer' : ''}`}
         onSubmit={(event) => {
           event.preventDefault();
           void send();
@@ -131,7 +273,7 @@ export function Composer({
       >
         <textarea
           aria-label="Tu mensaje"
-          placeholder={placeholder}
+          placeholder={placeholder ?? (whatsapp ? 'Escribí un mensaje' : 'Escribí tu mensaje…')}
           rows={1}
           maxLength={2000}
           value={text}
@@ -149,14 +291,20 @@ export function Composer({
         />
         <button
           type="submit"
-          className="send-button"
+          className={`send-button ${whatsapp ? 'wa-send' : ''}`}
           disabled={!text.trim() || sending || disabled}
           aria-label="Enviar mensaje"
         >
-          {sending ? <LoaderCircle className="spin" size={19} /> : <ArrowUp size={21} />}
+          {sending ? (
+            <LoaderCircle className="spin" size={19} />
+          ) : whatsapp ? (
+            <Send size={19} />
+          ) : (
+            <ArrowUp size={21} />
+          )}
         </button>
       </form>
-      <div className="composer-hint">
+      <div className={`composer-hint ${whatsapp ? 'wa-composer-hint' : ''}`}>
         {text.length > 1800
           ? `${text.length} / 2000 caracteres`
           : 'No compartas contraseñas ni datos de tu tarjeta.'}
