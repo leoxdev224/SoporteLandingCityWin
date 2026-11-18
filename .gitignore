@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+data/
+*.tsbuildinfo
+*.log
+.DS_Store
+.idea/
+backups/
