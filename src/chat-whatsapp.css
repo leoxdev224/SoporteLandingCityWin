@@ -70,7 +70,19 @@
   min-width: 0;
   flex: 1;
 }
+.citywin-landing .wa-chat .wa-contact-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.citywin-landing .wa-chat .wa-team-badge {
+  flex-shrink: 0;
+  color: var(--wa-bg);
+  fill: var(--wa-green-bright);
+  stroke-width: 2.4;
+}
 .citywin-landing .wa-chat .wa-contact h2 {
+  min-width: 0;
   margin: 0;
   font-size: 15.5px;
   font-weight: 500;
@@ -467,6 +479,7 @@
   text-align: center;
 }
 .citywin-landing .wa-chat .wa-start-avatar {
+  position: relative;
   display: grid;
   place-items: center;
   width: 66px;
@@ -478,6 +491,13 @@
 .citywin-landing .wa-chat .wa-start-avatar svg {
   width: 40px;
   height: 40px;
+}
+.citywin-landing .wa-chat .wa-start-avatar > .wa-team-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 24px;
+  height: 24px;
 }
 .citywin-landing .wa-chat .wa-start-head h3 {
   margin: 0;
@@ -586,24 +606,46 @@
 .citywin-landing .chat-launcher.wa-launcher {
   bottom: 26px;
   right: 28px;
-  height: 56px;
-  padding: 0 21px;
-  border: 0;
-  background: #00a884;
-  color: #0b141a;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: 0 8px 24px #0008;
-}
-.citywin-landing .chat-launcher.wa-launcher:hover {
-  background: #06cf9c;
+  padding: 0;
   transform: none;
+}
+.citywin-landing .chat-launcher.wa-launcher:not(.launcher-open) {
+  width: 56px;
+  height: 56px;
+  border: 2px solid #f2fff6;
+  background: linear-gradient(155deg, #2bde66, #118d40 65%, #087a35);
+  color: #fff;
+  box-shadow:
+    0 0 0 6px #25d36620,
+    0 4px 18px #25d36660;
+}
+.citywin-landing .chat-launcher.wa-launcher:not(.launcher-open):hover {
+  box-shadow:
+    0 0 0 6px #25d36638,
+    0 4px 22px #25d36680;
+}
+.citywin-landing .chat-launcher.wa-launcher:not(.launcher-open)::after {
+  content: '';
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #f2fff6;
+  border-radius: 50%;
+  background: #a7ed59;
+  pointer-events: none;
 }
 .citywin-landing .chat-launcher.wa-launcher.launcher-open {
   width: 48px;
   min-width: 48px;
   height: 48px;
-  padding: 0;
+  border: 0;
+  background: #00a884;
+  color: #0b141a;
+}
+.citywin-landing .chat-launcher.wa-launcher.launcher-open:hover {
+  background: #06cf9c;
 }
 .citywin-landing .chat-launcher.wa-launcher .unread-badge {
   background: #111b21;
@@ -614,14 +656,6 @@
   .citywin-landing .chat-launcher.wa-launcher {
     right: 16px;
     bottom: 16px;
-    height: 52px;
-    padding-inline: 18px;
-  }
-  .citywin-landing .chat-launcher.wa-launcher.launcher-open {
-    width: 48px;
-    min-width: 48px;
-    height: 48px;
-    padding: 0;
   }
   .citywin-landing .wa-chat {
     width: 100%;
